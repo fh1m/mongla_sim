@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""List installed course and prop identifiers without starting Gazebo."""
+
+import argparse
+
+from mongla_sim_worlds.catalog import COURSES, PROPS
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('kind', choices=('courses', 'props'), nargs='?', default='courses')
+if parser.parse_args().kind == 'courses':
+    for name, description in COURSES.items():
+        print(f'{name:25} {description}')
+else:
+    print('\n'.join(sorted(PROPS)))

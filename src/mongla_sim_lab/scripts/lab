@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Inspect a Mongla_Sim run or list its saved camera frames, without commanding it."""
+
+import argparse
+import csv
+import io
+import json
+import math
+import re
+import time
+from pathlib import Path
+
+CAMERAS = ('forward', 'downward', 'overview', 'rotor')
+FRAME = re.compile(r'(forward|downward|overview|rotor)-[0-9]+(?:\.[0-9]+)?\.png')
+TERMINAL = {'failed', 'stopped', 'pool_drive_ended', 'fixture_passed'}
+
+
+def read_json(run, filename, required=False):
+    try:
+        value = json.loads((run / filename).read_text())
+    except FileNotFoundError:
+        if required:
+            raise
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f'{filename} is not a receipt object')
+    return value
+
+
+def connection(run):
+    receipt = read_json(run, 'connection.json', required=True)
+    if receipt.get('run') != run.name or receipt.get('localhost_only') is not True:
+        raise ValueError('not a matching localhost simulator run')
+    return receipt
+
+
+def last_drive(run):
+    try:
+        with (run / 'drive.csv').open('rb') as stream:
+            header = stream.readline(4096).decode().strip().split(',')
+            if header[:2] != ['sim_s', 'monotonic_s']:
+                return None  # The bounded fixture uses a different oracle trace.
+            first = stream.tell()
+            size = stream.seek(0, 2)
+            start = max(first, size - 8192)
+            stream.seek(start)
+            rows = stream.read(size - start).split(b'\n')
+    except FileNotFoundError:
+        return None
+    for line in reversed(rows[int(start > first):-1]):
+        values = line.decode().split(',')
+        if len(values) == len(header):
+            return dict(zip(header, map(float, values)))
+    return None
+
+
+def status(run):
+    receipt = connection(run)
+    board = read_json(run, 'board.json')
+    if board and board.get('run') != run.name:
+        raise ValueError('board receipt belongs to another run')
+    sensors = read_json(run, 'sensors.json')
+    age = time.monotonic() - float(sensors.get('checked_monotonic_s', 0.))
+    latest = last_drive(run)
+    data = {'run': run.name, 'profile': receipt['profile'], 'course': receipt['course'],
+            'state': receipt['state'], 'domain': receipt['domain'], 'board': board.get('state'),
+            'cameras_recent': receipt['state'] not in TERMINAL and sensors.get('fresh') is True and 0 <= age < .35,
+            'image_topics': receipt['images'], 'plant_sample': latest}
+    if receipt.get('reason'):
+        data['reason'] = receipt['reason']
+    return data
+
+
+def frames(run, camera=None):
+    connection(run)
+    try:
+        with (run / 'captures.csv').open(newline='') as stream:
+            records = [(row['image'], int(row['sim_ns'])) for row in csv.DictReader(stream)
+                       if row.get('image') and row.get('sim_ns')]
+    except FileNotFoundError:
+        native = read_json(run, 'frames.json')
+        records = [(f'{key.split("/")[0]}-{float(key.split("/")[1]):.1f}.png', round(stamp * 1e9))
+                   for key, stamp in native.items() if key.count('/') == 1]
+    result = []
+    for filename, stamp in records:
+        match = FRAME.fullmatch(filename)
+        if match is None or stamp < 0:
+            raise ValueError(f'invalid camera record: {filename!r}')
+        path = run / filename
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f'missing or indirect camera capture: {filename}')
+        if camera is None or camera == match[1]:
+            result.append({'camera': match[1], 'sim_ns': stamp, 'path': str(path)})
+    return sorted(result, key=lambda row: (row['sim_ns'], row['camera']))
+
+
+def export_gif(run, camera, start, end):
+    """Export a bounded, local recording in simulator time, never upload it."""
+    from PIL import Image
+
+    if connection(run)['state'] not in TERMINAL:
+        raise ValueError('finish the simulator run before exporting captures')
+    if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end and end - start <= 120):
+        raise ValueError('GIF requires a bounded 0–120 second interval in simulator time')
+    selected = [row for row in frames(run, camera) if start <= row['sim_ns'] / 1e9 <= end]
+    if not 2 <= len(selected) <= 90:
+        raise ValueError('select an interval with 2–90 recorded frames')
+    delays = [round((b['sim_ns'] - a['sim_ns']) / 1e6) for a, b in zip(selected, selected[1:])]
+    if any(not 10 <= delay <= 60_000 for delay in delays):
+        raise ValueError('GIF needs strictly increasing, representable frame times')
+    images = []
+    for row in selected:
+        with Image.open(row['path'], formats=['PNG']) as image:
+            if max(image.size) > 4096:
+                raise ValueError('capture exceeds the 4096 pixel input bound')
+            rgb = image.convert('RGB')
+        rgb.thumbnail((640, 360), getattr(Image, 'Resampling', Image).LANCZOS)
+        rgb.info.clear()
+        images.append(rgb)
+    buffer = io.BytesIO()
+    images[0].save(buffer, format='GIF', save_all=True, append_images=images[1:],
+                   duration=[*delays, 500], loop=0)
+    output = run / f'{camera}-replay.gif'
+    with output.open('xb') as stream:
+        stream.write(buffer.getbuffer())
+    return {'path': str(output), 'source_frames': len(images), 'clock': 'simulator',
+            'distribution': 'local only; review source assets before sharing'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='command', required=True)
+    sub.add_parser('status').add_argument('run', type=Path)
+    replay = sub.add_parser('frames')
+    replay.add_argument('run', type=Path)
+    replay.add_argument('--camera', choices=CAMERAS)
+    gif = sub.add_parser('export-gif', help='save a local GIF from a finished run')
+    gif.add_argument('run', type=Path)
+    gif.add_argument('--camera', choices=CAMERAS, required=True)
+    gif.add_argument('--start', type=float, required=True, help='first simulator second')
+    gif.add_argument('--end', type=float, required=True, help='last simulator second')
+    args = parser.parse_args()
+    try:
+        run = args.run.resolve(strict=True)
+        if args.command == 'status':
+            data = status(run)
+        elif args.command == 'frames':
+            data = frames(run, args.camera)
+        else:
+            data = export_gif(run, args.camera, args.start, args.end)
+        print(json.dumps(data, indent=2, allow_nan=False))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f'lab: {error}\n')
+
+
+if __name__ == '__main__':
+    main()

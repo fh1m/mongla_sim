@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- Analytic oracle: 0.1 m radius sphere at 1000 kg/m^3, 10 m down.
+       Buoyancy 41.092 N, weight 39.24 N, acceleration ~0.463 m/s².
+       Added mass and drag deliberately disabled to isolate hydrostatics. -->
+  <world name="buoyancy_probe">
+    <gravity>0 0 -9.81</gravity>
+    <physics name="fixed_500_hz" type="ignored"><max_step_size>0.002</max_step_size><real_time_factor>1</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-buoyancy-system" name="gz::sim::systems::Buoyancy"><uniform_fluid_density>1000</uniform_fluid_density></plugin>
+    <model name="buoyancy_oracle">
+      <pose>0 0 -10 0 0 0</pose>
+      <link name="body">
+        <inertial><mass>4</mass><inertia><ixx>0.016</ixx><iyy>0.016</iyy><izz>0.016</izz></inertia></inertial>
+        <collision name="displacement"><geometry><sphere><radius>0.1</radius></sphere></geometry></collision>
+      </link>
+      <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+        <odom_topic>/backend_probe/buoyancy_odom</odom_topic><odom_publish_frequency>100</odom_publish_frequency><dimensions>3</dimensions>
+      </plugin>
+    </model>
+  </world>
+</sdf>

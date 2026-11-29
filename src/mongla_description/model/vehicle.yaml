@@ -1,0 +1,39 @@
+# SI units. Assembly reference origin is the studio origin transformed into Assembly 1.
+# Preliminary FLU convention: bow = axial end (CAD -Y), left = CAD +X, up = CAD +Z.
+# Shaft anchors follow the source geometry selected for the cleared dimensioned proxy.
+# They are NOT inspected propeller hub pivots.
+# Positive shaft axes follow a placement convention, NOT ESC mapping/thrust calibration.
+# This model is a dimensioned proxy, not an exact CAD or wet-dynamics release.
+body:
+  length: 0.702
+  width: 0.1761
+  height: 0.1715
+  # Provisional engineering model: uniform ellipsoid approximation to the 10.2 kg
+  # original hull near-neutral estimate. Mass and trim of the seven-station hull unknown.
+  nominal_mass: 10.2
+  light_mass: 8.0
+  heavy_mass: 13.6
+  cg: [0, 0, -0.012]
+  mass_provenance: original hull neutral-mass prior plus an assumed CG offset
+stations:
+  axial:
+    xyz: [0.324550, 0, 0]
+    rpy: [0, 1.5707963267948966, 0]
+  tunnel_fore_sway:
+    xyz: [0.178359, 0.008350, -0.001061]
+    rpy: [-1.5707963267948966, 0, 0]
+  tunnel_aft_sway:
+    xyz: [-0.174699, 0.008350, -0.001061]
+    rpy: [1.5707963267948966, 0, 0]
+  tunnel_fore_heave:
+    xyz: [0.259500, 0, 0.007450]
+    rpy: [3.141592653589793, 0, 0]
+  tunnel_aft_heave:
+    xyz: [-0.259500, 0, 0.007450]
+    rpy: [0, 0, 0]
+  outboard_port:
+    xyz: [0.003222, 0.115571, 0.005802]
+    rpy: [3.141592653589793, 0, 0]
+  outboard_starboard:
+    xyz: [0.002383, -0.115941, 0.005482]
+    rpy: [0, 0, 0]

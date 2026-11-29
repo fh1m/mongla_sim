@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.8)
+project(mongla_sim_bringup)
+
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+install(FILES scripts/drive_pool.py scripts/watch_cameras.py DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/virtual_board.py DESTINATION lib/${PROJECT_NAME} RENAME virtual_board)
+install(FILES scripts/station_drive.py DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/station_drive.py DESTINATION lib/${PROJECT_NAME} RENAME station_drive)
+if(BUILD_TESTING)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME virtual_board_contract
+           COMMAND "${Python3_EXECUTABLE}" -I -B "${CMAKE_CURRENT_SOURCE_DIR}/test/test_virtual_board.py")
+endif()
+ament_package()
