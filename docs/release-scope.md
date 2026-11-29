@@ -1,6 +1,6 @@
 # Source license and release scope
 
-The approved public scope is the original simulator source under [Apache-2.0](../LICENSE) and the current dimensioned vehicle proxy, including the derived shaft coordinates used for its seven joints. The proxy is not the exact assembly or a wet calibration. A separate development PR is approved for review after the source and asset audit. That approval does not authorize merging to `main`, tagging v1 before the gates pass, or relicensing third-party material.
+The approved public scope is the original simulator source under [Apache-2.0](../LICENSE) and the current dimensioned vehicle proxy, including the derived shaft coordinates used for its seven joints. The proxy is not the exact assembly or a wet calibration. The audited development preview can be published to `main` and identified by an alpha prerelease tag. That does not relax either mission gate for v1 or relicense third-party material.
 
 | Input | Disposition for the new main |
 |---|---|
@@ -10,4 +10,4 @@ The approved public scope is the original simulator source under [Apache-2.0](..
 | Firmware, allocator, autonomy, vision weights and viewer | Use explicit pinned checkouts or separately built installations; do not bundle source copies, binaries, weights, web assets or modified installs. Their own terms apply. |
 | Photos, GIFs, logs and other run artifacts | Do not include in the public diff or README until each source asset and recording is separately cleared. Keep them in ignored local run directories. |
 
-Before pushing, inspect the proposed branch's entire diff and staged manifest for copied third-party content, secrets, private inputs, generated files and machine-only paths. Verify the legacy ref still names the preserved commit. A clean checkout must reproduce the operator workflow via the declared inputs; it must not depend on an existing run directory or a patched production install. The [open verification gates](known-issues.md) still apply. No push or tag is implied by this scope.
+Before pushing, inspect the proposed branch's entire diff and staged manifest for copied third-party content, secrets, private inputs, generated files and machine-only paths. Verify the legacy ref still names the preserved commit. A clean checkout must reproduce the operator workflow via the declared inputs; it must not depend on an existing run directory or a patched production install. For the alpha, verify the installed fixture and document the failed or unrun checks. For v1, the [open mission gates](known-issues.md) and full end-to-end qualification still apply.

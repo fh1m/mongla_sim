@@ -2,7 +2,7 @@
 
 Mongla_Sim is the independent ROS 2 simulator for testing the seven-thruster Mongla AUV before pool trials. It owns the Gazebo pool, vehicle model, sensors and a virtual board that runs production Hengla control code. The production Mongla autonomy stack starts separately and attaches over explicit local interfaces. Standalone SITL has demonstrated normal operator control; full mission qualification, hardware-in-the-loop and wet calibration are not yet verified.
 
-> **Development review, not v1.** The detection-driven mission and post-disarm surfacing gates have not passed. See [known issues](docs/known-issues.md).
+> **Development preview, not v1.** Use this for board-free integration, operator rehearsal and regression testing. The detection-driven mission and post-disarm surfacing gates have not passed. See [known issues](docs/known-issues.md) and [where the simulator falls short](docs/designs/preview-gap-audit.md).
 
 ## Workspace packages
 
@@ -49,7 +49,7 @@ ros2 run mongla_sim_lab lab export-gif "$RUN" --camera overview --start 4 --end 
 
 ## Drive the pool simulation
 
-From the Mongla_Sim root, in Bash (no autonomy overlay or physical board). The tested host setup uses ROS 2 Humble, Gazebo Harmonic with DART/Ogre2, the Harmonic-compatible `ros_gz_bridge`, Python Gazebo bindings, Pillow, PyYAML, and `defusedxml` 0.7.1. The pinned legacy commit must be present as a local Git object; if it is missing, fetch the archive branch without checking it out.
+Use a Git clone, not GitHub's source ZIP: the course importer needs the pinned legacy Git object. From the Mongla_Sim root, in Bash (no autonomy overlay or physical board). The tested host setup uses ROS 2 Humble, Gazebo Harmonic with DART/Ogre2, the Harmonic-compatible `ros_gz_bridge`, Python Gazebo bindings, Pillow, PyYAML, and `defusedxml` 0.7.1. The pinned legacy commit must be present as a local Git object; if it is missing, fetch the archive branch without checking it out.
 
 ```bash
 mkdir -p .local
