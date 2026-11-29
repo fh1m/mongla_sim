@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Serve the pinned Batighor HTTP application with a simulator-owned bind policy."""
+
+import argparse
+import hashlib
+import inspect
+from http.server import ThreadingHTTPServer
+
+# make_server source at the supported Mongla pin (see sim-mode-contract.md).
+FACTORY_SHA256 = '2c8342f439275960b79bc63e20d8b5e4d33c97cbc3d471e812b87dfc94f4ab6c'
+
+
+def verify_factory(factory):
+    source = inspect.getsource(factory)
+    # Also permit a byte-identical factory whose only change is loopback bind.
+    source = source.replace("ThreadingHTTPServer(('127.0.0.1', port)",
+                            "ThreadingHTTPServer(('0.0.0.0', port)")
+    if hashlib.sha256(source.encode()).hexdigest() != FACTORY_SHA256:
+        raise RuntimeError('unverified Batighor HTTP factory; review the production pin before enabling viewer')
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def __init__(self, server_address, *args, **kwargs):
+        _, port = server_address
+        super().__init__(('127.0.0.1', port), *args, **kwargs)
+
+
+def loopback_server(upstream, port, web, root, bridge_port):
+    # The tested Batighor factory constructs this class synchronously. Scope the
+    # compatibility adapter to that construction; do not start the stock CLI or
+    # attempt to restrict the socket after it has already bound.
+    verify_factory(upstream.make_server)
+    constructor = upstream.ThreadingHTTPServer
+    if constructor is not ThreadingHTTPServer:
+        raise RuntimeError('unexpected Batighor HTTP factory; review the production pin')
+    upstream.ThreadingHTTPServer = LoopbackHTTPServer
+    try:
+        server = upstream.make_server(port, web, root / 'layouts', bridge_port, panels_dir=root / 'panels')
+    finally:
+        upstream.ThreadingHTTPServer = constructor
+    if not isinstance(server, LoopbackHTTPServer) or server.server_address[0] != '127.0.0.1':
+        server.server_close()
+        raise RuntimeError('Batighor HTTP factory did not use the loopback adapter')
+    return server
+
+
+def main():
+    from mongla_batighor import serve as upstream
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--port', type=int, default=18096)
+    parser.add_argument('--bridge-port', type=int, default=18796)
+    args = parser.parse_args()
+    if args.port == args.bridge_port or not all(1024 <= p <= 65535 for p in (args.port, args.bridge_port)):
+        parser.error('viewer ports must be distinct unprivileged TCP ports')
+    root = upstream.share()
+    web = upstream.web_dir(upstream.pin(root)['version'])
+    if not (web / 'index.html').is_file():
+        parser.error('the pinned Batighor web bundle is not installed; see the production install runbook')
+    with loopback_server(upstream, args.port, web, root, args.bridge_port) as server:
+        print(f'Batighor HTTP: http://127.0.0.1:{args.port}/', flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == '__main__':
+    main()

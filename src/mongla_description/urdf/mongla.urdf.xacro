@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mongla">
+  <xacro:arg name="model_file" default="$(find mongla_description)/model/vehicle.yaml"/>
+  <xacro:arg name="mass_case" default="nominal"/>
+  <xacro:property name="model" value="${xacro.load_yaml('$(arg model_file)')}"/>
+  <xacro:property name="body" value="${model.body}"/>
+  <xacro:property name="m" value="${body['$(arg mass_case)' + '_mass']}"/>
+  <xacro:property name="a" value="${body.length / 2}"/>
+  <xacro:property name="b" value="${body.width / 2}"/>
+  <xacro:property name="c" value="${body.height / 2}"/>
+  <material name="fairing_red"><color rgba="0.75 0.08 0.07 1"/></material>
+  <material name="hard_anodized"><color rgba="0.12 0.15 0.18 1"/></material>
+  <material name="prop_cyan"><color rgba="0.13 0.69 0.82 1"/></material>
+  <material name="top_plate"><color rgba="0.52 0.57 0.60 1"/></material>
+  <link name="base_link"/>
+  <joint name="body_mount" type="fixed"><parent link="base_link"/><child link="pressure_body"/></joint>
+  <link name="pressure_body">
+    <!-- Dry-mass engineering estimate; not a submerged-mass or drag tensor. -->
+    <inertial>
+      <origin xyz="${' '.join(map(str,body.cg))}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(b*b+c*c)/5}" ixy="0" ixz="0"
+               iyy="${m*(a*a+c*c)/5}" iyz="0" izz="${m*(a*a+b*b)/5}"/>
+    </inertial>
+    <visual><geometry><box size="0.247 0.160 0.155"/></geometry><material name="hard_anodized"/></visual>
+    <visual><origin xyz="0 0 0.082"/><geometry><box size="0.207 0.138 0.01"/></geometry><material name="top_plate"/></visual>
+    <!-- Contact primitives only: not buoyancy or wetted volumes. -->
+    <collision><geometry><box size="0.24 0.16 0.15"/></geometry></collision>
+    <collision><origin xyz="0.23 0 0"/><geometry><box size="0.22 0.134 0.13"/></geometry></collision>
+    <collision><origin xyz="-0.23 0 0"/><geometry><box size="0.22 0.134 0.13"/></geometry></collision>
+    <visual><origin xyz="0 0 -0.039"/><geometry><box size="0.035 0.232 0.014"/></geometry><material name="top_plate"/></visual>
+  </link>
+  <xacro:macro name="fairing" params="name">
+    <link name="fairing_${name}">
+      <visual><geometry><mesh filename="package://mongla_description/meshes/fairing_${name}.stl"/></geometry><material name="fairing_red"/></visual>
+    </link>
+    <joint name="fairing_${name}_mount" type="fixed"><parent link="base_link"/><child link="fairing_${name}"/></joint>
+  </xacro:macro>
+  <xacro:fairing name="fore"/>
+  <xacro:fairing name="aft"/>
+  <xacro:macro name="station" params="name">
+    <xacro:property name="pose" value="${model.stations[name]}"/>
+    <link name="${name}_shroud">
+      <visual><geometry><mesh filename="package://mongla_description/meshes/shroud.stl"/></geometry><material name="hard_anodized"/></visual>
+    </link>
+    <joint name="${name}_mount" type="fixed">
+      <parent link="base_link"/><child link="${name}_shroud"/>
+      <origin xyz="${' '.join(map(str,pose.xyz))}" rpy="${' '.join(map(str,pose.rpy))}"/>
+    </joint>
+    <link name="${name}_propeller">
+      <visual><geometry><mesh filename="package://mongla_description/meshes/rotor.stl"/></geometry><material name="prop_cyan"/></visual>
+      <visual><geometry><cylinder radius="0.0095" length="0.012"/></geometry><material name="top_plate"/></visual>
+    </link>
+    <!-- Pivot for this proxy is its shaft anchor; rotor is display-only. -->
+    <joint name="${name}_spin" type="continuous">
+      <parent link="${name}_shroud"/><child link="${name}_propeller"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+  </xacro:macro>
+  <xacro:station name="axial"/>
+  <xacro:station name="tunnel_fore_sway"/>
+  <xacro:station name="tunnel_aft_sway"/>
+  <xacro:station name="tunnel_fore_heave"/>
+  <xacro:station name="tunnel_aft_heave"/>
+  <xacro:station name="outboard_port"/>
+  <xacro:station name="outboard_starboard"/>
+</robot>

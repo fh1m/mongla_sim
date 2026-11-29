@@ -1,34 +1,22 @@
-# colcon
-build/
-install/
-log/
-
-# python
-__pycache__/
+/build/
+/install/
+/log/
+/.local/
+/.claude/settings.local.json
+/.claude/worktrees/
+/onshape-response-*.json
 *.py[cod]
-*.egg-info/
+__pycache__/
 .pytest_cache/
 
-# generated pool textures are large; regenerate with
-#   ros2 run duburi_sim_worlds gen_pool_texture.py
-src/duburi_sim_worlds/models/*/materials/textures/*_generated.png
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
 
-# camera dataset dumps from record_cameras
-datasets/
-
-# SITL / runtime noise
-eeprom.bin
-logs/
-*.bag
-*.mcap
-
-# web UI build artifacts / deps
-src/duburi_sim_web/frontend/node_modules/
-src/duburi_sim_web/frontend/dist/
-
-# editor / tooling
-.vscode/
-.idea/
-*.swp
-.remember/
-.cursor/
+# Keep private authoring sessions and engineering receipts off public branches
+/.agent/
+/.claude/context/
+/.ruff_cache/

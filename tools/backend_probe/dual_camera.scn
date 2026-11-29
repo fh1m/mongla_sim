@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<scenario>
+  <!-- Fixed rig matching the Gazebo dimensions. Stonefish world is NED. -->
+  <environment>
+    <ned latitude="0" longitude="0"/>
+    <ocean><water density="997" jerlov="0.3" temperature="22"/></ocean>
+    <atmosphere><sun azimuth="30" elevation="60"/></atmosphere>
+  </environment>
+  <materials><material name="fixture" density="1000" restitution="0"/></materials>
+  <looks>
+    <look name="floor" rgb="0.33 0.48 0.55" roughness="0.85"/>
+    <look name="orange" rgb="0.92 0.24 0.04" roughness="0.75"/>
+    <look name="stripe" rgb="0.78 0.76 0.6" roughness="0.85"/>
+  </looks>
+  <static name="floor" type="box"><dimensions xyz="16 16 0.05"/>
+    <material name="fixture"/><look name="floor"/><world_transform xyz="0 0 2.035" rpy="0 0 0"/>
+  </static>
+  <static name="track" type="box"><dimensions xyz="1.6 0.08 0.01"/>
+    <material name="fixture"/><look name="orange"/><world_transform xyz="0 0 2" rpy="0 0 0"/>
+  </static>
+  <static name="bar" type="box"><dimensions xyz="0.08 0.65 0.01"/>
+    <material name="fixture"/><look name="stripe"/><world_transform xyz="0.22 0 2" rpy="0 0 0"/>
+  </static>
+  <static name="gate_left" type="box"><dimensions xyz="0.09 0.09 1.5"/>
+    <material name="fixture"/><look name="orange"/><world_transform xyz="2.5 -0.55 1.2" rpy="0 0 0"/>
+  </static>
+  <static name="gate_right" type="box"><dimensions xyz="0.09 0.09 1.5"/>
+    <material name="fixture"/><look name="orange"/><world_transform xyz="2.5 0.55 1.2" rpy="0 0 0"/>
+  </static>
+  <static name="gate_top" type="box"><dimensions xyz="0.09 1.18 0.09"/>
+    <material name="fixture"/><look name="orange"/><world_transform xyz="2.5 0 0.5" rpy="0 0 0"/>
+  </static>
+  <sensor name="forward" type="camera" rate="30">
+    <specs resolution_x="1280" resolution_y="720" horizontal_fov="63.0254"/>
+    <world_transform xyz="0.3 0 1" rpy="1.57079632679 0 1.57079632679"/>
+    <ros_publisher topic="/backend_probe/forward"/>
+  </sensor>
+  <sensor name="downward" type="camera" rate="30">
+    <specs resolution_x="1280" resolution_y="720" horizontal_fov="63.0254"/>
+    <world_transform xyz="0 0 1.08" rpy="0 0 1.57079632679"/>
+    <ros_publisher topic="/backend_probe/downward"/>
+  </sensor>
+</scenario>

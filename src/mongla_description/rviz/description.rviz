@@ -1,0 +1,35 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ''
+  Displays:
+    - Class: rviz_default_plugins/RobotModel
+      Name: Mongla hull preview
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /mongla_preview/robot_description
+      Visual Enabled: true
+      Collision Enabled: false
+      Alpha: 1
+  Enabled: true
+  Global Options:
+    Background Color: 56; 67; 78
+    Fixed Frame: base_link
+    Frame Rate: 60
+  Name: root
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 0.82
+      Focal Point: {X: 0, Y: 0, Z: 0}
+      Pitch: 0.57
+      Yaw: 0.66
+      Near Clip Distance: 0.01
+      Name: Current View
+Window Geometry:
+  Width: 1100
+  Height: 720

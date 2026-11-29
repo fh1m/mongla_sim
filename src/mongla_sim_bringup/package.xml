@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>mongla_sim_bringup</name>
+  <version>0.1.0</version>
+  <description>Local-only Mongla simulation bringup and camera readiness checks.</description>
+  <maintainer email="maintainer@example.org">Mongla Sim maintainers</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>mongla_description</exec_depend>
+  <exec_depend>mongla_sim_worlds</exec_depend>
+  <exec_depend>python3-defusedxml</exec_depend>
+  <exec_depend>python3-pil</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>git</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
